@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sponsorship Decision Simulator · MKT3252</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --nav:    #1C2B3A;
+  --s1c:    #5B21B6;  --s1l:#EDE9FE;  --s1m:#C4B5FD;
+  --s2c:    #1D4ED8;  --s2l:#EFF6FF;  --s2m:#BFDBFE;
+  --s3c:    #B45309;  --s3l:#FFFBEB;  --s3m:#FDE68A;
+  --s4c:    #047857;  --s4l:#ECFDF5;  --s4m:#A7F3D0;
+  --pro-c:  #15803D;  --pro-bg:#F0FDF4; --pro-bdr:#86EFAC;
+  --ren-c:  #B45309;  --ren-bg:#FFFBEB; --ren-bdr:#FDE68A;
+  --dec-c:  #DC2626;  --dec-bg:#FEF2F2; --dec-bdr:#FECACA;
+  --ink:    #111827;  --ink-2:#374151;  --ink-3:#6B7280;  --ink-4:#9CA3AF;
+  --border: #E5E7EB;  --bg:#F3F4F6;     --white:#FFFFFF;  --g50:#F9FAFB;
+  --r:12px; --r-sm:8px;
+  --sh: 0 1px 3px rgba(0,0,0,.07),0 4px 14px rgba(0,0,0,.06);
+  --sh-lg: 0 4px 8px rgba(0,0,0,.06),0 20px 48px rgba(0,0,0,.10);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.6}
+
+/* ── NAV ── */
+.nav{background:var(--nav);height:52px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:300}
+.nav-uni{font-size:13px;font-weight:800;color:#fff;letter-spacing:.02em}
+.nav-r{display:flex;align-items:center;gap:8px}
+.nav-course{font-size:11px;color:rgba(255,255,255,.45)}
+.nav-mod{font-size:11px;font-weight:700;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);padding:2px 10px;border-radius:20px}
+
+/* ── PAGE LAYOUT ── */
+.page{max-width:1120px;margin:0 auto;padding:24px 18px 60px}
+.page-header{background:var(--white);border-radius:var(--r);border:1.5px solid var(--border);box-shadow:var(--sh);padding:22px 26px 20px;margin-bottom:20px;display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.ph-icon{font-size:32px;flex-shrink:0}
+.ph-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-4);margin-bottom:5px}
+.ph-title{font-size:clamp(18px,3vw,24px);font-weight:900;color:var(--ink);margin-bottom:4px;line-height:1.2}
+.ph-desc{font-size:13px;color:var(--ink-3);max-width:580px;line-height:1.6}
+
+.content-grid{display:grid;grid-template-columns:1fr 280px;gap:18px;align-items:start}
+@media(max-width:860px){.content-grid{grid-template-columns:1fr}}
+
+/* ── STEP TABS ── */
+.tab-bar{display:flex;gap:0;background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:16px}
+.tab-btn{
+  flex:1;padding:12px 8px;border:none;background:var(--white);cursor:pointer;
+  transition:all .18s;display:flex;flex-direction:column;align-items:center;gap:4px;
+  border-right:1px solid var(--border);font-family:inherit;
+}
+.tab-btn:last-child{border-right:none}
+.tab-btn:hover:not(.active){background:var(--g50)}
+.tab-btn.active{color:#fff}
+.tab-btn[data-tab="1"].active{background:var(--s1c)}
+.tab-btn[data-tab="2"].active{background:var(--s2c)}
+.tab-btn[data-tab="3"].active{background:var(--s3c)}
+.tab-btn[data-tab="4"].active{background:var(--s4c)}
+.tab-num{
+  width:24px;height:24px;border-radius:50%;
+  background:var(--border);color:var(--ink-3);
+  font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  transition:all .18s;
+}
+.tab-btn.active .tab-num{background:rgba(255,255,255,.25);color:#fff}
+.tab-btn.done .tab-num{background:var(--g50);color:var(--ink-3)}
+.tab-label{font-size:11px;font-weight:600;color:var(--ink-3);text-align:center;line-height:1.2}
+.tab-btn.active .tab-label{color:rgba(255,255,255,.9)}
+.tab-done-dot{width:6px;height:6px;border-radius:50%;background:var(--s4c);display:none}
+.tab-btn.done .tab-done-dot{display:block}
+@media(max-width:480px){.tab-label{display:none}.tab-btn{padding:10px 6px}}
+
+/* ── STEP PANELS ── */
+.step-panel{display:none}
+.step-panel.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.panel-card{background:var(--white);border-radius:var(--r);border:1.5px solid var(--border);box-shadow:var(--sh);overflow:hidden;margin-bottom:14px}
+.panel-head{padding:14px 20px;border-bottom:1.5px solid var(--border)}
+.panel-head-s1{background:linear-gradient(135deg,var(--s1c),#7C3AED)}
+.panel-head-s2{background:linear-gradient(135deg,var(--s2c),#3B82F6)}
+.panel-head-s3{background:linear-gradient(135deg,var(--s3c),#D97706)}
+.panel-head-s4{background:linear-gradient(135deg,var(--s4c),#10B981)}
+.ph-step{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:4px}
+.ph-name{font-size:16px;font-weight:900;color:#fff;line-height:1.2}
+.ph-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+.panel-body{padding:18px 20px}
+.panel-instr{font-size:12px;color:var(--ink-3);margin-bottom:18px;padding:10px 12px;border-radius:var(--r-sm);background:var(--g50);border-left:3px solid var(--border);line-height:1.6}
+
+/* ── SELECT FIELDS ── */
+.select-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+@media(max-width:480px){.select-grid{grid-template-columns:1fr}}
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.field-select{
+  width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  font-size:13px;color:var(--ink);background:var(--white);font-family:inherit;
+  cursor:pointer;transition:border-color .18s;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;
+}
+.field-select:focus{outline:none;border-color:var(--s1c)}
+
+/* ── SLIDERS ── */
+.slider-section{margin-bottom:6px}
+.slider-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.slider-row:last-child{border-bottom:none}
+.slider-info{flex:1}
+.slider-name{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.slider-hint{font-size:11px;color:var(--ink-4);line-height:1.4}
+.slider-control{width:180px;flex-shrink:0;display:flex;align-items:center;gap:10px}
+@media(max-width:560px){.slider-row{flex-direction:column;align-items:flex-start}.slider-control{width:100%}}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:6px;border-radius:3px;outline:none;cursor:pointer;border:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  border:2.5px solid var(--white);box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;
+}
+input[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;border:2.5px solid var(--white);
+  box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;
+}
+.slider-val-badge{
+  min-width:36px;height:36px;border-radius:var(--r-sm);
+  font-size:18px;font-weight:900;color:#fff;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:background .2s;
+}
+.scale-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-4);margin-top:4px;padding:0 2px}
+
+/* ── COST INPUTS ── */
+.cost-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.cost-row{display:grid;grid-template-columns:1fr 180px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.cost-row:last-child{border-bottom:none}
+.cost-info{}
+.cost-name{font-size:13px;font-weight:700;color:var(--ink)}
+.cost-desc{font-size:11px;color:var(--ink-4);margin-top:2px;line-height:1.4}
+.cost-input-wrap{display:flex;align-items:center;gap:0;border:1.5px solid var(--border);border-radius:var(--r-sm);overflow:hidden;transition:border-color .18s}
+.cost-input-wrap:focus-within{border-color:var(--s3c)}
+.cost-prefix{padding:0 10px;background:var(--g50);color:var(--ink-3);font-size:13px;font-weight:700;height:38px;display:flex;align-items:center;border-right:1px solid var(--border)}
+.cost-input{
+  border:none;outline:none;padding:0 12px;width:100%;height:38px;
+  font-size:14px;font-weight:700;color:var(--ink);font-family:inherit;background:var(--white);
+}
+.cost-input::-webkit-inner-spin-button,.cost-input::-webkit-outer-spin-button{-webkit-appearance:none}
+.cost-total-bar{
+  background:var(--s3l);border:1.5px solid var(--s3m);border-radius:var(--r-sm);
+  padding:12px 16px;display:flex;justify-content:space-between;align-items:center;
+  margin-top:4px;
+}
+.ct-label{font-size:12px;font-weight:600;color:var(--s3c)}
+.ct-val{font-size:20px;font-weight:900;color:var(--s3c)}
+@media(max-width:520px){.cost-row{grid-template-columns:1fr}}
+
+/* ── METRICS ── */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.metrics-grid{grid-template-columns:1fr}}
+.metric-card{
+  border:1.5px solid var(--border);border-radius:var(--r-sm);
+  padding:11px 14px;cursor:pointer;transition:all .18s;
+  display:flex;align-items:center;gap:10px;background:var(--white);
+}
+.metric-card:hover:not(.selected){border-color:var(--s4c);background:var(--s4l)}
+.metric-card:focus-visible{outline:2px solid var(--s4c);outline-offset:2px}
+.metric-card.selected{border-color:var(--s4c);background:var(--s4l)}
+.mc-check{
+  width:20px;height:20px;border-radius:var(--r-sm);border:1.5px solid var(--border);
+  background:var(--g50);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:900;flex-shrink:0;transition:all .18s;
+}
+.metric-card.selected .mc-check{border-color:var(--s4c);background:var(--s4c);color:#fff}
+.mc-label{font-size:13px;font-weight:600;color:var(--ink)}
+.metric-card.selected .mc-label{color:var(--s4c)}
+.metrics-counter{
+  margin-top:12px;padding:10px 14px;
+  background:var(--g50);border-radius:var(--r-sm);border:1.5px solid var(--border);
+  font-size:12px;font-weight:600;color:var(--ink-3);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mc-progress{
+  display:flex;gap:3px;
+}
+.mc-pip{width:20px;height:6px;border-radius:3px;background:var(--border);transition:background .2s}
+.mc-pip.filled{background:var(--s4c)}
+
+/* ── STEP NAV BUTTONS ── */
+.step-nav{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap}
+.btn-prev,.btn-next,.btn-calc,.btn-reset{
+  padding:11px 22px;border:none;border-radius:var(--r-sm);font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;font-family:inherit;
+}
+.btn-prev{background:var(--g50);color:var(--ink-3);border:1.5px solid var(--border)}
+.btn-prev:hover{background:var(--border)}
+.btn-next{background:var(--nav);color:#fff}
+.btn-next:hover{opacity:.88;transform:translateY(-1px)}
+.btn-calc{background:var(--s1c);color:#fff;flex:1}
+.btn-calc:hover{opacity:.88;transform:translateY(-1px);box-shadow:0 4px 14px rgba(91,33,182,.3)}
+.btn-reset{background:var(--g50);color:var(--ink-3);border:1.5px solid var(--border)}
+.btn-reset:hover{background:var(--border)}
+
+/* ── LIVE PREVIEW PANEL ── */
+.preview-panel{
+  background:var(--white);border-radius:var(--r);border:1.5px solid var(--border);
+  box-shadow:var(--sh);overflow:hidden;position:sticky;top:70px;
+}
+@media(max-width:860px){.preview-panel{position:static}}
+.pp-head{background:var(--nav);padding:12px 16px}
+.pp-title{font-size:12px;font-weight:800;color:#fff;letter-spacing:.02em}
+.pp-sub{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px}
+.pp-body{padding:14px 16px}
+.pp-row{margin-bottom:14px}
+.pp-row:last-child{margin-bottom:0}
+.pp-row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pp-row-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-4)}
+.pp-row-val{font-size:16px;font-weight:900;color:var(--ink);transition:color .2s}
+.pp-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.pp-bar-fill{height:100%;border-radius:3px;transition:width .4s ease,background .4s}
+.pp-divider{height:1px;background:var(--border);margin:14px 0}
+.pp-stat{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.pp-stat:last-child{border-bottom:none}
+.pp-stat-label{font-size:12px;color:var(--ink-3)}
+.pp-stat-val{font-size:13px;font-weight:800;color:var(--ink)}
+.pp-note{font-size:11px;color:var(--ink-4);text-align:center;padding:8px 0;line-height:1.5}
+
+/* ── RESULT ── */
+.result-wrap{display:none;margin-top:20px;animation:fadeIn .4s ease}
+.result-wrap.show{display:block}
+.result-banner{
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--sh-lg);margin-bottom:16px;border:2px solid;
+}
+.result-banner.proceed{border-color:var(--pro-bdr)}
+.result-banner.renegotiate{border-color:var(--ren-bdr)}
+.result-banner.decline{border-color:var(--dec-bdr)}
+.rb-top{display:flex;align-items:center;gap:16px;padding:20px 24px}
+.proceed .rb-top{background:var(--pro-bg)}
+.renegotiate .rb-top{background:var(--ren-bg)}
+.decline .rb-top{background:var(--dec-bg)}
+.rb-icon-wrap{
+  width:56px;height:56px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+}
+.proceed .rb-icon-wrap{background:#DCFCE7}
+.renegotiate .rb-icon-wrap{background:#FEF3C7}
+.decline .rb-icon-wrap{background:#FEE2E2}
+.rb-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;margin-bottom:4px}
+.proceed .rb-label{color:var(--pro-c)}
+.renegotiate .rb-label{color:var(--ren-c)}
+.decline .rb-label{color:var(--dec-c)}
+.rb-verdict{font-size:24px;font-weight:900;color:var(--ink);line-height:1.1}
+
+.result-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--sh);margin-bottom:14px;
+}
+@media(max-width:560px){.result-grid{grid-template-columns:1fr}}
+.rg-cell{padding:16px 18px;border-right:1px solid var(--border)}
+.rg-cell:last-child{border-right:none}
+.rg-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-4);margin-bottom:6px}
+.rg-value{font-size:22px;font-weight:900;color:var(--ink);margin-bottom:3px;line-height:1}
+.rg-note{font-size:11px;color:var(--ink-4)}
+
+.result-section{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin-bottom:14px}
+.rs-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-4);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.rs-metrics{display:flex;flex-wrap:wrap;gap:7px}
+.rs-chip{
+  font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;
+  background:var(--s4l);color:var(--s4c);border:1px solid var(--s4m);
+}
+.rs-chip.missing{background:var(--dec-bg);color:var(--dec-c);border-color:var(--dec-bdr)}
+.rs-explanation{font-size:13px;color:var(--ink-2);line-height:1.75}
+.rs-explanation strong{color:var(--ink)}
+
+.result-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn-reset-final{
+  padding:12px 26px;background:var(--g50);color:var(--ink);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;font-family:inherit;
+}
+.btn-reset-final:hover{background:var(--border)}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" role="banner">
+  <span class="nav-uni">Nexford University</span>
+  <div class="nav-r">
+    <span class="nav-course">MKT3252 · Module 4</span>
+    <span class="nav-mod">Sponsorship</span>
+  </div>
+</nav>
+
+<div class="page" role="main">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="ph-icon" aria-hidden="true">🤝</div>
+    <div>
+      <div class="ph-tag">Practice Activity · Section 4</div>
+      <div class="ph-title">Sponsorship Decision Simulator</div>
+      <div class="ph-desc">Work through four steps to evaluate a sponsorship opportunity. Rate the fit, score the expected benefits, estimate costs, and select performance metrics. The simulator will generate a clear recommendation with an explanation.</div>
+    </div>
+  </div>
+
+  <!-- Two-column grid -->
+  <div class="content-grid">
+
+    <!-- LEFT: form area -->
+    <div>
+      <!-- Tab bar -->
+      <div class="tab-bar" role="tablist" aria-label="Simulation steps">
+        <button class="tab-btn active" data-tab="1" role="tab" aria-selected="true" aria-controls="panel-1">
+          <div class="tab-num">1</div>
+          <div class="tab-label">Brand Fit</div>
+          <div class="tab-done-dot"></div>
+        </button>
+        <button class="tab-btn" data-tab="2" role="tab" aria-selected="false" aria-controls="panel-2">
+          <div class="tab-num">2</div>
+          <div class="tab-label">Benefits</div>
+          <div class="tab-done-dot"></div>
+        </button>
+        <button class="tab-btn" data-tab="3" role="tab" aria-selected="false" aria-controls="panel-3">
+          <div class="tab-num">3</div>
+          <div class="tab-label">Costs</div>
+          <div class="tab-done-dot"></div>
+        </button>
+        <button class="tab-btn" data-tab="4" role="tab" aria-selected="false" aria-controls="panel-4">
+          <div class="tab-num">4</div>
+          <div class="tab-label">Metrics</div>
+          <div class="tab-done-dot"></div>
+        </button>
+      </div>
+
+      <!-- PANEL 1: Brand Fit -->
+      <div class="step-panel active" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+        <div class="panel-card">
+          <div class="panel-head panel-head-s1">
+            <div class="ph-step">Step 1 of 4</div>
+            <div class="ph-name">Brand and Sponsorship Fit</div>
+            <div class="ph-sub">Select your brand type and sponsorship property, then rate the alignment between them.</div>
+          </div>
+          <div class="panel-body">
+            <div class="panel-instr">Choose the type of brand and the sponsorship property you are evaluating. Then use the sliders to rate how well they align across three dimensions. A rating of 1 means poor fit; 5 means very strong fit.</div>
+
+            <div class="select-grid">
+              <div class="field-group">
+                <label class="field-label" for="brandType">Brand type</label>
+                <select class="field-select" id="brandType" aria-label="Select brand type">
+                  <option value="">Select a brand type…</option>
+                  <option>Consumer goods</option>
+                  <option>Technology</option>
+                  <option>Sports and fitness</option>
+                  <option>Financial services</option>
+                  <option>Food and beverage</option>
+                  <option>Fashion and lifestyle</option>
+                  <option>Healthcare and wellness</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="propType">Sponsorship property</label>
+                <select class="field-select" id="propType" aria-label="Select sponsorship property type">
+                  <option value="">Select a property type…</option>
+                  <option>Sports team or league</option>
+                  <option>Cultural or arts event</option>
+                  <option>Community cause or charity</option>
+                  <option>Educational institution</option>
+                  <option>Entertainment venue</option>
+                  <option>Professional association</option>
+                  <option>Music or film festival</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="slider-section">
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Audience fit</div>
+                  <div class="slider-hint">How closely does the sponsorship property's audience match the brand's target customers?</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s1-audience" min="1" max="5" step="1" value="3"
+                    data-color="#5B21B6" aria-label="Audience fit rating 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s1-audience-badge" style="background:#5B21B6">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Values fit</div>
+                  <div class="slider-hint">How well do the brand's values and reputation align with the sponsorship property's image?</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s1-values" min="1" max="5" step="1" value="3"
+                    data-color="#5B21B6" aria-label="Values fit rating 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s1-values-badge" style="background:#5B21B6">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Brand positioning fit</div>
+                  <div class="slider-hint">How naturally does this sponsorship reinforce the brand's market positioning?</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s1-positioning" min="1" max="5" step="1" value="3"
+                    data-color="#5B21B6" aria-label="Brand positioning fit rating 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s1-positioning-badge" style="background:#5B21B6">3</div>
+                </div>
+              </div>
+            </div>
+            <div class="scale-labels"><span>1 = Poor fit</span><span>5 = Strong fit</span></div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-next" onclick="goTab(2)" aria-label="Go to step 2">Next: Benefits →</button>
+        </div>
+      </div>
+
+      <!-- PANEL 2: Benefits -->
+      <div class="step-panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2">
+        <div class="panel-card">
+          <div class="panel-head panel-head-s2">
+            <div class="ph-step">Step 2 of 4</div>
+            <div class="ph-name">Benefit Scoring</div>
+            <div class="ph-sub">Rate the expected business value of each sponsorship benefit from 1 to 5.</div>
+          </div>
+          <div class="panel-body">
+            <div class="panel-instr">For each benefit listed below, estimate how much value this specific sponsorship is likely to deliver. A rating of 1 means very little expected value; 5 means very high expected value.</div>
+            <div class="slider-section">
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Brand awareness</div>
+                  <div class="slider-hint">Expected increase in brand recognition and visibility through this sponsorship.</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s2-awareness" min="1" max="5" step="1" value="3"
+                    data-color="#1D4ED8" aria-label="Brand awareness benefit 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s2-awareness-badge" style="background:#1D4ED8">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Positive brand association</div>
+                  <div class="slider-hint">Expected improvement in how the target audience perceives and feels about the brand.</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s2-association" min="1" max="5" step="1" value="3"
+                    data-color="#1D4ED8" aria-label="Positive brand association benefit 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s2-association-badge" style="background:#1D4ED8">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Targeted audience access</div>
+                  <div class="slider-hint">Expected ability to reach high-value, relevant audience segments through this partnership.</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s2-access" min="1" max="5" step="1" value="3"
+                    data-color="#1D4ED8" aria-label="Targeted audience access benefit 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s2-access-badge" style="background:#1D4ED8">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Content creation opportunities</div>
+                  <div class="slider-hint">Expected volume and quality of marketing content this sponsorship will generate.</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s2-content" min="1" max="5" step="1" value="3"
+                    data-color="#1D4ED8" aria-label="Content creation opportunities benefit 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s2-content-badge" style="background:#1D4ED8">3</div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-info">
+                  <div class="slider-name">Customer or partner engagement</div>
+                  <div class="slider-hint">Expected opportunities to deepen relationships with key customers, partners, or stakeholders.</div>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="s2-engagement" min="1" max="5" step="1" value="3"
+                    data-color="#1D4ED8" aria-label="Customer or partner engagement benefit 1 to 5"
+                    oninput="onSlider(this)">
+                  <div class="slider-val-badge" id="s2-engagement-badge" style="background:#1D4ED8">3</div>
+                </div>
+              </div>
+            </div>
+            <div class="scale-labels"><span>1 = Very low value</span><span>5 = Very high value</span></div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-prev" onclick="goTab(1)" aria-label="Go back to step 1">← Fit</button>
+          <button class="btn-next" onclick="goTab(3)" aria-label="Go to step 3">Next: Costs →</button>
+        </div>
+      </div>
+
+      <!-- PANEL 3: Costs -->
+      <div class="step-panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3">
+        <div class="panel-card">
+          <div class="panel-head panel-head-s3">
+            <div class="ph-step">Step 3 of 4</div>
+            <div class="ph-name">Cost Estimation</div>
+            <div class="ph-sub">Enter the estimated cost for each sponsorship expense category.</div>
+          </div>
+          <div class="panel-body">
+            <div class="panel-instr">Enter your estimated costs in each category. Leave a field as 0 if that cost does not apply. The <strong>activation budget</strong> — what you spend to bring the sponsorship to life — is especially important relative to the rights fee.</div>
+            <div class="cost-grid">
+              <div class="cost-row">
+                <div class="cost-info">
+                  <div class="cost-name">Rights fee</div>
+                  <div class="cost-desc">Amount paid to secure the sponsorship rights</div>
+                </div>
+                <div>
+                  <div class="cost-input-wrap">
+                    <span class="cost-prefix">$</span>
+                    <input class="cost-input" type="number" id="c-rights" min="0" step="100" value="0"
+                      aria-label="Rights fee in dollars" oninput="onCost()">
+                  </div>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-info">
+                  <div class="cost-name">Activation budget</div>
+                  <div class="cost-desc">Campaigns, content, promotions, and experiences that maximise impact</div>
+                </div>
+                <div>
+                  <div class="cost-input-wrap">
+                    <span class="cost-prefix">$</span>
+                    <input class="cost-input" type="number" id="c-activation" min="0" step="100" value="0"
+                      aria-label="Activation budget in dollars" oninput="onCost()">
+                  </div>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-info">
+                  <div class="cost-name">Internal resources</div>
+                  <div class="cost-desc">Employee time, project coordination, and operational support</div>
+                </div>
+                <div>
+                  <div class="cost-input-wrap">
+                    <span class="cost-prefix">$</span>
+                    <input class="cost-input" type="number" id="c-internal" min="0" step="100" value="0"
+                      aria-label="Internal resources cost in dollars" oninput="onCost()">
+                  </div>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-info">
+                  <div class="cost-name">Hospitality programs</div>
+                  <div class="cost-desc">Hosting customers, partners, or employees at sponsorship events</div>
+                </div>
+                <div>
+                  <div class="cost-input-wrap">
+                    <span class="cost-prefix">$</span>
+                    <input class="cost-input" type="number" id="c-hospitality" min="0" step="100" value="0"
+                      aria-label="Hospitality programs cost in dollars" oninput="onCost()">
+                  </div>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-info">
+                  <div class="cost-name">Opportunity cost</div>
+                  <div class="cost-desc">Value of what you are giving up by choosing this sponsorship</div>
+                </div>
+                <div>
+                  <div class="cost-input-wrap">
+                    <span class="cost-prefix">$</span>
+                    <input class="cost-input" type="number" id="c-opportunity" min="0" step="100" value="0"
+                      aria-label="Opportunity cost in dollars" oninput="onCost()">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cost-total-bar">
+              <span class="ct-label">Total estimated investment</span>
+              <span class="ct-val" id="cost-total-display">$0</span>
+            </div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-prev" onclick="goTab(2)" aria-label="Go back to step 2">← Benefits</button>
+          <button class="btn-next" onclick="goTab(4)" aria-label="Go to step 4">Next: Metrics →</button>
+        </div>
+      </div>
+
+      <!-- PANEL 4: Metrics -->
+      <div class="step-panel" id="panel-4" role="tabpanel" aria-labelledby="tab-4">
+        <div class="panel-card">
+          <div class="panel-head panel-head-s4">
+            <div class="ph-step">Step 4 of 4</div>
+            <div class="ph-name">Performance Metrics</div>
+            <div class="ph-sub">Select at least three metrics you will use to evaluate this sponsorship's success.</div>
+          </div>
+          <div class="panel-body">
+            <div class="panel-instr">Choose the performance indicators that best fit your sponsorship objectives. You must select <strong>at least 3 metrics</strong> to generate a recommendation. Select all that are relevant to your plan.</div>
+            <div class="metrics-grid" id="metrics-grid" role="group" aria-label="Performance metric selection"></div>
+            <div class="metrics-counter">
+              <span>Metrics selected</span>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="mc-progress" id="mc-progress">
+                  <div class="mc-pip" id="pip0"></div>
+                  <div class="mc-pip" id="pip1"></div>
+                  <div class="mc-pip" id="pip2"></div>
+                  <div class="mc-pip" id="pip3"></div>
+                  <div class="mc-pip" id="pip4"></div>
+                  <div class="mc-pip" id="pip5"></div>
+                  <div class="mc-pip" id="pip6"></div>
+                </div>
+                <strong id="metrics-count-display">0 / 7</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-prev" onclick="goTab(3)" aria-label="Go back to step 3">← Costs</button>
+          <button class="btn-calc" id="btn-calculate" aria-label="Calculate sponsorship recommendation">
+            Calculate Recommendation →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Live preview -->
+    <aside class="preview-panel" aria-label="Live score preview">
+      <div class="pp-head">
+        <div class="pp-title">Live Score Preview</div>
+        <div class="pp-sub">Updates as you complete each step</div>
+      </div>
+      <div class="pp-body">
+        <div class="pp-row">
+          <div class="pp-row-head">
+            <span class="pp-row-label" style="color:#5B21B6">Fit Score</span>
+            <span class="pp-row-val" id="prev-fit">3.0 / 5</span>
+          </div>
+          <div class="pp-bar"><div class="pp-bar-fill" id="bar-fit" style="width:50%;background:#5B21B6"></div></div>
+        </div>
+        <div class="pp-row">
+          <div class="pp-row-head">
+            <span class="pp-row-label" style="color:#1D4ED8">Benefit Score</span>
+            <span class="pp-row-val" id="prev-benefit">3.0 / 5</span>
+          </div>
+          <div class="pp-bar"><div class="pp-bar-fill" id="bar-benefit" style="width:50%;background:#1D4ED8"></div></div>
+        </div>
+        <div class="pp-divider"></div>
+        <div class="pp-stat">
+          <span class="pp-stat-label">Total cost estimate</span>
+          <span class="pp-stat-val" id="prev-cost">$0</span>
+        </div>
+        <div class="pp-stat">
+          <span class="pp-stat-label">Activation ratio</span>
+          <span class="pp-stat-val" id="prev-activation">—</span>
+        </div>
+        <div class="pp-stat">
+          <span class="pp-stat-label">Metrics selected</span>
+          <span class="pp-stat-val" id="prev-metrics">0 / 7</span>
+        </div>
+        <div class="pp-divider"></div>
+        <div class="pp-note" id="prev-hint">Complete all four steps, then click Calculate Recommendation.</div>
+      </div>
+    </aside>
+
+  </div><!-- /content-grid -->
+
+  <!-- RESULT SECTION -->
+  <div class="result-wrap" id="result-wrap" aria-live="polite">
+    <!-- Filled by JS -->
+  </div>
+
+</div><!-- /page -->
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const METRICS_DATA = [
+  { id:'m-awareness',   label:'Brand awareness and recall' },
+  { id:'m-reach',       label:'Audience reach and impressions' },
+  { id:'m-social',      label:'Social media engagement' },
+  { id:'m-traffic',     label:'Website traffic' },
+  { id:'m-leads',       label:'Lead generation or customer acquisition' },
+  { id:'m-perception',  label:'Brand perception and sentiment' },
+  { id:'m-sales',       label:'Sales performance in targeted markets' }
+];
+
+const selectedMetrics = new Set();
+let currentTab = 1;
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  buildMetricsGrid();
+  initSliders();
+  document.getElementById('btn-calculate').addEventListener('click', calculate);
+  // Tab buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => goTab(parseInt(btn.dataset.tab)));
+  });
+  updatePreview();
+});
+
+// ─────────────────────────────────────────────
+// METRICS GRID
+// ─────────────────────────────────────────────
+function buildMetricsGrid() {
+  const grid = document.getElementById('metrics-grid');
+  METRICS_DATA.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'metric-card';
+    card.id = m.id;
+    card.setAttribute('role','checkbox');
+    card.setAttribute('aria-checked','false');
+    card.setAttribute('tabindex','0');
+    card.setAttribute('aria-label', m.label);
+    card.innerHTML = `<div class="mc-check" aria-hidden="true"></div><div class="mc-label">${m.label}</div>`;
+    card.addEventListener('click', () => toggleMetric(m.id, card));
+    card.addEventListener('keydown', e => {
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMetric(m.id,card);}
+    });
+    grid.appendChild(card);
+  });
+}
+
+function toggleMetric(id, card) {
+  if(selectedMetrics.has(id)){
+    selectedMetrics.delete(id);
+    card.classList.remove('selected');
+    card.setAttribute('aria-checked','false');
+    card.querySelector('.mc-check').textContent = '';
+  } else {
+    selectedMetrics.add(id);
+    card.classList.add('selected');
+    card.setAttribute('aria-checked','true');
+    card.querySelector('.mc-check').textContent = '✓';
+  }
+  updatePips();
+  updatePreview();
+}
+
+function updatePips() {
+  const count = selectedMetrics.size;
+  for(let i=0;i<7;i++){
+    const pip = document.getElementById('pip'+i);
+    if(pip) pip.className = 'mc-pip'+(i<count?' filled':'');
+  }
+  document.getElementById('metrics-count-display').textContent = count+' / 7';
+}
+
+// ─────────────────────────────────────────────
+// SLIDERS
+// ─────────────────────────────────────────────
+function initSliders() {
+  document.querySelectorAll('input[type=range]').forEach(sl => {
+    refreshSlider(sl);
+  });
+}
+
+function onSlider(el) {
+  refreshSlider(el);
+  updatePreview();
+}
+
+function refreshSlider(el) {
+  const val = parseInt(el.value);
+  const color = el.dataset.color || '#6B7280';
+  const pct = ((val-1)/4)*100;
+  el.style.background = `linear-gradient(to right,${color} ${pct}%,#E5E7EB ${pct}%)`;
+  el.style.setProperty('--thumb-color', color);
+  // Update thumb color via pseudo — use oninput data
+  el.style.cssText += `--rng-c:${color}`;
+  // Thumb color for webkit
+  el.setAttribute('data-val', val);
+  const badge = document.getElementById(el.id+'-badge');
+  if(badge){badge.textContent=val;badge.style.background=color;}
+}
+
+// ─────────────────────────────────────────────
+// COST
+// ─────────────────────────────────────────────
+function onCost() {
+  const total = getTotalCost();
+  document.getElementById('cost-total-display').textContent = formatCurrency(total);
+  updatePreview();
+}
+
+function getTotalCost() {
+  return ['c-rights','c-activation','c-internal','c-hospitality','c-opportunity']
+    .reduce((sum,id)=>sum+(parseFloat(document.getElementById(id).value)||0),0);
+}
+
+function formatCurrency(n) {
+  return '$'+Math.round(n).toLocaleString('en-US');
+}
+
+// ─────────────────────────────────────────────
+// LIVE PREVIEW
+// ─────────────────────────────────────────────
+function updatePreview() {
+  const avgFit = getAvgFit();
+  const avgBen = getAvgBenefit();
+  const totalCost = getTotalCost();
+  const rights = parseFloat(document.getElementById('c-rights').value)||0;
+  const activation = parseFloat(document.getElementById('c-activation').value)||0;
+  const metricsCount = selectedMetrics.size;
+
+  // Fit bar
+  document.getElementById('prev-fit').textContent = avgFit.toFixed(1)+' / 5';
+  document.getElementById('prev-fit').style.color = scoreColor(avgFit);
+  document.getElementById('bar-fit').style.width = ((avgFit/5)*100)+'%';
+  document.getElementById('bar-fit').style.background = scoreColor(avgFit);
+
+  // Benefit bar
+  document.getElementById('prev-benefit').textContent = avgBen.toFixed(1)+' / 5';
+  document.getElementById('prev-benefit').style.color = scoreColor(avgBen);
+  document.getElementById('bar-benefit').style.width = ((avgBen/5)*100)+'%';
+  document.getElementById('bar-benefit').style.background = scoreColor(avgBen);
+
+  // Stats
+  document.getElementById('prev-cost').textContent = formatCurrency(totalCost);
+  if(rights>0){
+    const ratio = activation/rights;
+    const pct = Math.round(ratio*100);
+    const ratioEl = document.getElementById('prev-activation');
+    ratioEl.textContent = pct+'% of rights fee';
+    ratioEl.style.color = ratio>=0.5 ? '#15803D' : '#DC2626';
+  } else {
+    document.getElementById('prev-activation').textContent = 'Enter rights fee';
+    document.getElementById('prev-activation').style.color = '#9CA3AF';
+  }
+  const metricsEl = document.getElementById('prev-metrics');
+  metricsEl.textContent = metricsCount+' / 7';
+  metricsEl.style.color = metricsCount>=3 ? '#15803D' : '#DC2626';
+
+  // Hint
+  const issues = [];
+  if(avgFit<3.5) issues.push('improve alignment scores');
+  if(avgBen<3.5) issues.push('boost benefit ratings');
+  if(metricsCount<3) issues.push('select at least 3 metrics');
+  if(rights>0&&activation/rights<0.5) issues.push('increase activation budget');
+  const hint = document.getElementById('prev-hint');
+  if(issues.length===0) hint.textContent='Looking strong — click Calculate Recommendation when ready.';
+  else hint.textContent='To strengthen this plan: '+issues.join(', ')+'.';
+}
+
+function scoreColor(v) {
+  if(v>=3.5) return '#15803D';
+  if(v>=2.5) return '#B45309';
+  return '#DC2626';
+}
+
+// ─────────────────────────────────────────────
+// SCORE GETTERS
+// ─────────────────────────────────────────────
+function getAvgFit() {
+  return (['s1-audience','s1-values','s1-positioning']
+    .reduce((s,id)=>s+parseInt(document.getElementById(id).value),0))/3;
+}
+function getAvgBenefit() {
+  return (['s2-awareness','s2-association','s2-access','s2-content','s2-engagement']
+    .reduce((s,id)=>s+parseInt(document.getElementById(id).value),0))/5;
+}
+
+// ─────────────────────────────────────────────
+// TAB NAVIGATION
+// ─────────────────────────────────────────────
+function goTab(n) {
+  currentTab = n;
+  document.querySelectorAll('.step-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    const t = parseInt(b.dataset.tab);
+    b.classList.remove('active');
+    b.setAttribute('aria-selected','false');
+    if(t===n){b.classList.add('active');b.setAttribute('aria-selected','true');}
+  });
+  window.scrollTo({top:document.querySelector('.tab-bar').offsetTop-70,behavior:'smooth'});
+}
+
+// ─────────────────────────────────────────────
+// CALCULATE
+// ─────────────────────────────────────────────
+function calculate() {
+  const avgFit = getAvgFit();
+  const avgBen = getAvgBenefit();
+  const rights     = parseFloat(document.getElementById('c-rights').value)||0;
+  const activation = parseFloat(document.getElementById('c-activation').value)||0;
+  const internal   = parseFloat(document.getElementById('c-internal').value)||0;
+  const hospitality= parseFloat(document.getElementById('c-hospitality').value)||0;
+  const opportunity= parseFloat(document.getElementById('c-opportunity').value)||0;
+  const totalCost  = rights+activation+internal+hospitality+opportunity;
+  const actRatio   = rights>0 ? activation/rights : 0;
+  const actOk      = rights===0 ? true : actRatio>=0.5;
+  const metricsCount = selectedMetrics.size;
+  const metricsOk  = metricsCount>=3;
+
+  // Recommendation
+  let rec, recIcon;
+  if(avgFit>=3.5 && avgBen>=3.5 && actOk && metricsOk){
+    rec='Proceed'; recIcon='✅';
+  } else if(avgFit>=2.5 && avgBen>=2.5 && metricsOk){
+    rec='Renegotiate'; recIcon='⚖️';
+  } else {
+    rec='Decline'; recIcon='❌';
+  }
+
+  // Explanation
+  const explanation = buildExplanation(rec,avgFit,avgBen,actOk,actRatio,metricsOk,metricsCount,rights,totalCost);
+
+  // Selected metrics labels
+  const metricLabels = METRICS_DATA.filter(m=>selectedMetrics.has(m.id)).map(m=>m.label);
+
+  renderResult(rec, recIcon, avgFit, avgBen, totalCost, metricsCount, metricLabels, metricsOk, actRatio, rights, explanation);
+}
+
+function buildExplanation(rec,avgFit,avgBen,actOk,actRatio,metricsOk,metricsCount,rights,totalCost) {
+  if(rec==='Proceed'){
+    const actNote = rights>0 ? `The activation budget is approximately ${Math.round(actRatio*100)}% of the rights fee, which suggests a meaningful commitment to bringing the sponsorship to life through campaigns and experiences.` : '';
+    return `Your analysis supports moving forward with this sponsorship. <strong>The brand and sponsorship property show strong alignment</strong> — your fit score of ${avgFit.toFixed(1)}/5 indicates that the audience, values, and brand positioning are well-matched, which means the sponsorship should feel natural and relevant to the target audience rather than purely promotional. <strong>The expected benefits score strongly</strong> at ${avgBen.toFixed(1)}/5, suggesting this partnership should deliver meaningful business value across awareness, association, and engagement. ${actNote} With ${metricsCount} performance metrics selected, you have a solid framework for evaluating results and making data-informed decisions throughout the sponsorship period. This sponsorship appears to be a worthwhile strategic investment.`;
+  } else if(rec==='Renegotiate'){
+    const fitNote = avgFit<3.5 ? `The fit score of ${avgFit.toFixed(1)}/5 is moderate — consider whether there are ways to strengthen audience alignment through more targeted activation activities, or whether a different sponsorship property might be a closer match.` : '';
+    const benNote = avgBen<3.5 ? `The benefit score of ${avgBen.toFixed(1)}/5 suggests the expected returns are not yet strong enough to fully justify the investment. Explore whether additional rights, greater content opportunities, or more exclusive access could be negotiated.` : '';
+    const actNote = rights>0&&!actOk ? `The activation budget is currently ${Math.round(actRatio*100)}% of the rights fee. A stronger activation commitment — ideally at least 50% of the rights fee — is needed to maximise visibility and create real audience engagement.` : '';
+    return `This sponsorship has potential, but <strong>some conditions should be improved before committing</strong>. ${fitNote} ${benNote} ${actNote} Consider going back to the sponsorship rights holder to negotiate better terms — stronger audience alignment commitments, additional content rights, a clearer activation plan, or a revised rights fee. A renegotiated agreement could make this sponsorship significantly more valuable.`.replace(/\s+/g,' ').trim();
+  } else {
+    const fitNote = avgFit<2.5 ? `The fit score of ${avgFit.toFixed(1)}/5 indicates weak brand-audience alignment — the sponsorship audience, values, or brand positioning do not connect closely enough. Audiences are likely to see this as a purely commercial arrangement rather than a natural or credible partnership.` : '';
+    const benNote = avgBen<2.5 ? `The benefit score of ${avgBen.toFixed(1)}/5 suggests the expected business returns are too limited to justify the investment and resources required.` : '';
+    const metNote = !metricsOk ? `Fewer than three performance metrics were selected, making it difficult to evaluate whether the sponsorship is delivering value. Strong measurement is a sign of a well-planned sponsorship strategy.` : '';
+    return `Based on this analysis, <strong>this sponsorship is not recommended at this time</strong>. ${fitNote} ${benNote} ${metNote} It is worth exploring alternative sponsorship opportunities that offer a closer match between the brand's target audience and the sponsorship property's community — and that provide clearer, measurable business benefits. Remember: a sponsorship that feels natural and relevant will always outperform one that relies on paid exposure alone.`.replace(/\s+/g,' ').trim();
+  }
+}
+
+// ─────────────────────────────────────────────
+// RENDER RESULT
+// ─────────────────────────────────────────────
+function renderResult(rec,recIcon,avgFit,avgBen,totalCost,metricsCount,metricLabels,metricsOk,actRatio,rights,explanation) {
+  const cls = rec.toLowerCase().replace(' ','-');
+  const actDisplay = rights>0 ? Math.round(actRatio*100)+'%' : 'N/A';
+
+  const metricsHtml = metricLabels.length
+    ? metricLabels.map(l=>`<span class="rs-chip">${l}</span>`).join('')
+    : '<span class="rs-chip missing">No metrics selected — please select at least 3</span>';
+
+  document.getElementById('result-wrap').innerHTML = `
+    <div class="result-banner ${cls}" role="region" aria-label="Sponsorship recommendation">
+      <div class="rb-top">
+        <div class="rb-icon-wrap">${recIcon}</div>
+        <div>
+          <div class="rb-label">Recommendation</div>
+          <div class="rb-verdict">${rec === 'Renegotiate' ? 'Renegotiate' : rec}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="rg-cell">
+        <div class="rg-label">Average Fit Score</div>
+        <div class="rg-value" style="color:${scoreColor(avgFit)}">${avgFit.toFixed(1)}<span style="font-size:13px;font-weight:400;color:var(--ink-4)"> / 5</span></div>
+        <div class="rg-note">${avgFit>=3.5?'Strong alignment':avgFit>=2.5?'Moderate alignment':'Weak alignment'}</div>
+      </div>
+      <div class="rg-cell">
+        <div class="rg-label">Average Benefit Score</div>
+        <div class="rg-value" style="color:${scoreColor(avgBen)}">${avgBen.toFixed(1)}<span style="font-size:13px;font-weight:400;color:var(--ink-4)"> / 5</span></div>
+        <div class="rg-note">${avgBen>=3.5?'High expected value':avgBen>=2.5?'Moderate expected value':'Low expected value'}</div>
+      </div>
+      <div class="rg-cell">
+        <div class="rg-label">Total Estimated Cost</div>
+        <div class="rg-value">${formatCurrency(totalCost)}</div>
+        <div class="rg-note">Activation: ${actDisplay} of rights fee</div>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-title">Selected performance metrics (${metricLabels.length} selected)</div>
+      <div class="rs-metrics">${metricsHtml}</div>
+    </div>
+
+    <div class="result-section">
+      <div class="rs-title">What this means</div>
+      <div class="rs-explanation">${explanation}</div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-reset-final" id="btn-reset-final">Reset and start again</button>
+    </div>`;
+
+  document.getElementById('result-wrap').classList.add('show');
+  document.getElementById('btn-reset-final').addEventListener('click', resetAll);
+  document.getElementById('result-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─────────────────────────────────────────────
+// RESET
+// ─────────────────────────────────────────────
+function resetAll() {
+  // Reset sliders
+  document.querySelectorAll('input[type=range]').forEach(sl=>{
+    sl.value=3;refreshSlider(sl);
+  });
+  // Reset selects
+  document.getElementById('brandType').value='';
+  document.getElementById('propType').value='';
+  // Reset costs
+  ['c-rights','c-activation','c-internal','c-hospitality','c-opportunity'].forEach(id=>{
+    document.getElementById(id).value=0;
+  });
+  document.getElementById('cost-total-display').textContent='$0';
+  // Reset metrics
+  selectedMetrics.clear();
+  document.querySelectorAll('.metric-card').forEach(c=>{
+    c.classList.remove('selected');
+    c.setAttribute('aria-checked','false');
+    c.querySelector('.mc-check').textContent='';
+  });
+  updatePips();
+  // Hide result
+  const rw=document.getElementById('result-wrap');
+  rw.classList.remove('show');rw.innerHTML='';
+  // Go to tab 1
+  goTab(1);
+  updatePreview();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
